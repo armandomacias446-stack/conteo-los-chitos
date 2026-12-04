@@ -280,7 +280,7 @@ body:not(.cfg) .cfg-f{display:none}
     </label>
     <p>Con esto, cada conteo se guarda solo en la hoja de Google del dueño. Si falla o no hay internet, la lista sigue funcionando y el WhatsApp se genera igual.</p>
   </section>
-  <p class="ver">Los Chitos · versión 9 · 15 nov 2026 · 109 productos</p>
+  <p class="ver">Los Chitos · versión 10 · 3 dic 2026 · 109 productos</p>
 </main>
 
 <div class="actions">
@@ -308,7 +308,7 @@ body:not(.cfg) .cfg-f{display:none}
    Fuente: Compras_materia_prima_3.xlsx. min/max/unidad vacíos donde todavía no
    están definidos; se editan en el modo "Pares" y se guardan en este teléfono. */
 var MODO_PROV = {
-  "La Bodeguita":"directa","Aurrera":"directa","Coca Cola":"pedido",
+  "La Bodeguita":"directa","Bodega":"directa","Aurrera":"directa","Coca Cola":"pedido",
   "La Villita":"pedido","Toyo":"directa","Carnicería":"directa","Mercado":"directa",
   "Hielera":"pedido","Frutería":"pedido","Mercado Libre":"pedido","Limpieza":"pedido",
   "Diversos":"pedido","Sams":"pedido","Prov. Helado":"pedido","Panadería":"directa",
@@ -318,23 +318,19 @@ var CAT = [
  ["La Bodeguita","Azúcar","bulto 25 kg",1,null],
  ["La Bodeguita","Bolsa baño","paquete",3,null],
  ["La Bodeguita","Bolsa basura","paquete",3,null],
- ["La Bodeguita","Contenedor 8x8","paquete",6,null],
  ["La Bodeguita","Consomé de pollo","kg",2,null],
  ["La Bodeguita","Crema","litro",3,null],
- ["La Bodeguita","Cucharas medianas","paquete",5,null],
  ["La Bodeguita","Cucharas nieve","paquete",3,null],
- ["La Bodeguita","Cuchillo desechable","paquete",5,null],
- ["La Bodeguita","Hamburguesero","paquete",1,null],
- ["La Bodeguita","Orégano","kg",1,null],
  ["La Bodeguita","Plato 7x7","paquete",null,null],
  ["La Bodeguita","Rollo bolsa 1 kg","rollo",1,null],
  ["La Bodeguita","Rollo bolsa 2 kg","rollo",1,null],
  ["La Bodeguita","Rollo bolsa insertos","rollo",1,null],
  ["La Bodeguita","Sal","kg",3,null],
- ["La Bodeguita","Tenedores","paquete",5,null],
  ["La Bodeguita","Tapas vaso 8 oz","paquete",5,null],
  ["La Bodeguita","Vasos 8 oz salsa","paquete",5,null],
  ["La Bodeguita","Vasos 16 oz","paquete",5,null],
+ ["Bodega","Contenedor 8x8","paquete",6,null],
+ ["Bodega","Hamburguesero","paquete",1,null],
  ["Aurrera","Aromatizante","pieza",3,null],
  ["Aurrera","Aromatizante spray","pieza",3,null],
  ["Aurrera","Consomé de tomate","caja",5,null],
@@ -357,7 +353,6 @@ var CAT = [
  ["Mercado","Comino","kg",0.5,null],
  ["Mercado","Crayones","caja",null,null],
  ["Mercado","Galletas de chocolate","caja",1,null],
- ["Mercado","Pasta de achiote","caja",2,null],
  ["Mercado","Peps botella 1/2 lt","botella",50,null],
  ["Hielera","Hielo","bolsa",5,null],
  ["Frutería","Aguacate","kg",null,null],
@@ -372,6 +367,8 @@ var CAT = [
  ["Frutería","Cilantro","manojo",2,null],
  ["Frutería","Limón","kg",5,null],
  ["Frutería","Naranja","kg",5,null],
+ ["Frutería","Orégano","kg",1,null],
+ ["Frutería","Pasta de achiote","caja",2,null],
  ["Frutería","Pepino","pieza",10,null],
  ["Frutería","Tomate","kg",5,null],
  ["Frutería","Tomatillo verde","kg",3,null],
@@ -422,6 +419,9 @@ var CAT = [
  ["Tortillería","Tortillas de harina","kg",2,null],
  ["Tortillería","Tortillas de maíz","kg",6,null],
  ["INIX","Contenedor papel kraft 1 litro","paquete",null,null],
+ ["INIX","Cucharas medianas","paquete",5,null],
+ ["INIX","Cuchillo desechable","paquete",5,null],
+ ["INIX","Tenedores","paquete",5,null],
  ["Borse","Bolsa camiseta mediana","rollo",3,null],
  ["Plasticun","Papel alimenticio 20x30 cm","caja",0.5,null]
 ];
@@ -435,6 +435,28 @@ function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 
 var pares = load(K_PARES,{});   // id -> {u,min,max}
 var conteo = load(K_CONTEO,{}); // id -> {hay,pedir}
+
+/* v10: productos que cambiaron de proveedor. El id incluye el proveedor, así que
+   se traslada lo guardado en cada teléfono al id nuevo para no perder pares ni conteo. */
+var MOVIDOS = {
+  "la-bodeguita__contenedor-8x8":"bodega__contenedor-8x8",
+  "la-bodeguita__hamburguesero":"bodega__hamburguesero",
+  "la-bodeguita__cucharas-medianas":"inix__cucharas-medianas",
+  "la-bodeguita__cuchillo-desechable":"inix__cuchillo-desechable",
+  "la-bodeguita__tenedores":"inix__tenedores",
+  "la-bodeguita__oregano":"fruteria__oregano",
+  "mercado__pasta-de-achiote":"fruteria__pasta-de-achiote"
+};
+(function(){
+  var cambio=false;
+  [[pares,K_PARES],[conteo,K_CONTEO]].forEach(function(par){
+    var o=par[0], c=false;
+    Object.keys(MOVIDOS).forEach(function(v){
+      if(o[v]!==undefined){ if(o[MOVIDOS[v]]===undefined) o[MOVIDOS[v]]=o[v]; delete o[v]; c=true }
+    });
+    if(c) save(par[1], o);
+  });
+})();
 
 /* El identificador se deriva del nombre del proveedor y del producto, no de su
    posición: así, al agregar o quitar productos, los pares guardados en cada

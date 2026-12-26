@@ -58,12 +58,11 @@ const refri = p => ({p, c:['¿Cuántos días lo usan hoy?','¿Cuánto preparan c
 const SETS = [
  {id:'cong', n:'Congelador', d:'Contéstalo frente al congelador', q:[
   T('Congelador'),
-  '¿Qué productos se congelan hoy y cuáles nunca se deben congelar?',
-  '¿Quién decide qué se congela y en qué momento del día se hace?',
+  '¿Qué productos se congelan hoy?',
+  '¿Quién decide qué se congela?',
   '¿La carne se congela cruda, marinada, cocida o de las tres formas?',
-  '¿En qué bolsa o recipiente va, y cómo se cierra?',
+  '¿En qué bolsa o recipiente va?',
   '¿Qué se le escribe a cada bolsa? Por ejemplo: producto, peso, fecha, quién.',
-  '¿Qué va en cada nivel o cajón? ¿Hay lugar fijo para cada cosa?',
   '¿Cómo saben cuál bolsa sacar primero?',
   '¿A qué temperatura está y quién la revisa?',
   'Paso a paso, ¿cómo descongelan? ¿Dónde, cuántas horas antes y quién lo hace?',
@@ -77,10 +76,7 @@ const SETS = [
   T('Medidas'), {p:'Puerta del congelador', c:['Ancho en centímetros','Alto en centímetros']}]},
  {id:'refri', n:'Refrigerador', d:'Contéstalo frente al refrigerador', q:[
   T('Refrigerador'),
-  '¿Cuántos refrigeradores usa la cocina y qué se guarda en cada uno?',
   'De arriba hacia abajo, ¿qué va en cada nivel?',
-  '¿Dónde queda la carne cruda y qué hay debajo de ella?',
-  '¿Qué recipientes usan y todos tienen tapa?',
   '¿Qué etiquetan hoy, con qué y qué le escriben?',
   'Cuando llega producto nuevo, ¿qué hacen con el que ya estaba?',
   '¿Cómo deciden que algo ya no sirve? ¿Quién lo tira y dónde se anota?',
@@ -115,11 +111,8 @@ const SETS = [
   '¿Qué le cuesta más trabajo aprender a alguien nuevo?',
   T('Flujo del día'),
   '¿Qué debe estar listo antes de las 12:00?',
-  '¿Quién ocupa cada puesto y qué le toca, entre semana y en fin de semana?',
   '¿Cómo deciden cuánto producir para el día siguiente?',
-  'Entra una comanda: ¿quién la lee, quién arma y quién revisa antes de entregar?',
   T('Carnes'),
-  '¿Alguna vez han regresado carne? ¿Por qué?',
   '¿Cómo se limpia, corta y porciona cada carne?',
   '¿Cuántas horas se marina cada una como mínimo?',
   '¿Cómo saben que ya está lista? ¿Usan termómetro?',
@@ -127,21 +120,16 @@ const SETS = [
   T('Limpieza e higiene'),
   '¿Cada cuándo se cambia el aceite de la freidora y cómo saben que ya toca?',
   '¿Con qué se lava y con qué se desinfecta? ¿Qué cantidad se usa?',
-  '¿Usan tablas y cuchillos distintos para lo crudo y lo cocido?',
-  '¿Cuándo se lavan las manos y cuándo usan guantes?',
-  '¿Cuál es la regla de uniforme, cabello, celular y comida del personal?',
+  '¿Cuál es la regla de uniforme, cabello y celular?',
   T('Merma, faltantes y seguridad'),
   '¿Cuándo se registra la merma en la app y quién lo hace?',
   'Si se está acabando algo, ¿a quién le avisan y con cuánta anticipación?',
   'Si un platillo regresa por la garantía, ¿qué hace la cocina?',
-  '¿Qué hacen si hay fuga de gas, fuego en la freidora, quemadura o cortada?',
-  '¿Dónde están el extintor, el botiquín y la llave del gas?',
-  T('Para cerrar'),
-  '¿Qué te gustaría ver en esa pared para no tener que explicarlo otra vez?']}
+  '¿Qué hacen si hay fuga de gas, fuego en la freidora, quemadura o cortada?']}
 ];
 SETS.forEach(s => { let t = ''; s.items = []; s.q.forEach(q => { if (q.t) t = q.t; else s.items.push(typeof q === 'string' ? {q, tema:t} : {...q, tema:t}); }); });
 
-const KEY = 'chitos-preguntas-v1';
+const KEY = 'chitos-preguntas-v2';
 let R = {}; try { R = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
 let guardaOk = true;
 const guarda = () => { try { localStorage.setItem(KEY, JSON.stringify(R)); } catch (e) { guardaOk = false; } };

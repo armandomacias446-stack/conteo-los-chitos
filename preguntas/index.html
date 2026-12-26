@@ -167,7 +167,7 @@ function pon(titulo, volver, nodos, botones) {
 function inicio() {
   pon('Preguntas de cocina', false, [
     el('h1', {textContent:'Cuéntanos cómo trabajan hoy'}),
-    el('p', {textContent:'Con tus respuestas se hacen los letreros de la cocina. No es examen: escribe cómo lo hacen de verdad.'}),
+    el('p', {textContent:'Con tus respuestas se hacen los letreros de la cocina.'}),
     el('p', {textContent:'Se guarda solo en este teléfono. Puedes parar y seguir después en este mismo link.'}),
     ...SETS.map(s => { const h = hechas(s), i = el('i'); i.style.width = h / s.items.length * 100 + '%';
       return el('button', {className:'set', onclick:() => { const f = s.items.findIndex((_, i) => !texto(s, i)); f < 0 ? resumen(s) : pregunta(s, f); }},

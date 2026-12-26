@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#D92D27">
+<title>Preguntas de cocina · Los Chitos</title>
+<style>
+:root{--r:#D92D27;--y:#FFCD0F;--k:#231815;--g:#1F7A45;--l:#E6DCCB}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{font:18px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--k);background:#FFF8EA;min-height:100dvh}
+header{background:var(--r);color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px;min-height:60px}
+header b{font-size:20px;line-height:1.2}
+header button{background:none;color:#fff;border:0;font:inherit;font-weight:700;padding:10px 12px;margin:-10px 0 -10px -12px;min-height:44px}
+main{max-width:640px;margin:0 auto;padding:20px 18px 130px}
+h1{font-size:27px;line-height:1.2;margin-bottom:10px;text-wrap:balance}
+p{margin-bottom:14px}
+.set{display:block;width:100%;text-align:left;background:#fff;border:2px solid var(--l);border-radius:14px;padding:16px;margin-bottom:12px;font:inherit;color:inherit}
+.set b{display:block;font-size:20px}
+.set span{color:#5d5048;font-size:16px}
+.bar{height:8px;background:var(--l);border-radius:4px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--g)}
+.tema{color:var(--r);font-weight:800;font-size:16px;margin:16px 0 6px}
+textarea,input{width:100%;font:inherit;font-size:18px;padding:14px;border:2px solid #A99C8B;border-radius:12px;background:#fff;color:inherit}
+textarea{min-height:170px;resize:vertical}
+textarea:focus,input:focus{border-color:var(--r);outline:3px solid #f7c9c6}
+button:focus-visible{outline:3px solid var(--k);outline-offset:2px}
+label{display:block;font-weight:700;margin:14px 0 6px}
+.tip{color:#5d5048;font-size:16px;margin-top:10px}
+.chips{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.chip{border:2px solid #A99C8B;background:#fff;border-radius:24px;padding:9px 18px;font:inherit;font-size:17px;color:inherit;min-height:46px}
+.chip.on{background:var(--k);border-color:var(--k);color:#fff}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid var(--l);padding:12px 18px calc(12px + env(safe-area-inset-bottom))}
+nav div{max-width:604px;margin:0 auto;display:flex;gap:12px}
+.btn{flex:1;border:0;border-radius:12px;font:inherit;font-weight:800;padding:14px;min-height:54px;background:var(--r);color:#fff}
+.btn.sec{flex:0 0 108px;background:#fff;color:var(--k);border:2px solid #A99C8B}
+.btn.ok{background:var(--g)}
+.res{border-bottom:1px solid var(--l);padding:12px 0;display:block;width:100%;text-align:left;background:none;border-width:0 0 1px;font:inherit;color:inherit}
+.res small{display:block;font-size:16px;color:#5d5048}
+.res span{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
+.res .falta{color:var(--r);font-weight:700}
+.aviso{background:#FFF0B8;border-radius:12px;padding:14px;margin:14px 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><button id="volver" hidden aria-label="Volver al inicio">‹ Inicio</button><b id="titulo">Preguntas de cocina</b></header>
+<main id="app"></main>
+<nav id="nav" hidden><div></div></nav>
+<script>
+// Cada set: preguntas (texto) o fichas de producto ({p:'Producto', c:[campos], sino:'pregunta'}).
+// T('...') marca el tema que se muestra arriba de las preguntas que siguen.
+const T = t => ({t});
+const congela = p => ({p, sino:'¿Se congela?', c:['¿Cuánto pesa cada bolsa?','¿Cuánto tiempo la guardan como máximo?','¿Cuántas horas tarda en descongelar?']});
+const refri = p => ({p, c:['¿Cuántos días lo usan hoy?','¿Cuánto preparan cada vez?','¿En qué recipiente lo guardan?']});
+const SETS = [
+ {id:'cong', n:'Congelador', d:'Contéstalo frente al congelador', q:[
+  T('Congelador'),
+  '¿Qué productos se congelan hoy y cuáles nunca se deben congelar?',
+  '¿Quién decide qué se congela y en qué momento del día se hace?',
+  '¿La carne se congela cruda, marinada, cocida o de las tres formas?',
+  '¿En qué bolsa o recipiente va, y cómo se cierra?',
+  '¿Qué se le escribe a cada bolsa? Por ejemplo: producto, peso, fecha, quién.',
+  '¿Qué va en cada nivel o cajón? ¿Hay lugar fijo para cada cosa?',
+  '¿Cómo saben cuál bolsa sacar primero?',
+  '¿A qué temperatura está y quién la revisa?',
+  'Paso a paso, ¿cómo descongelan? ¿Dónde, cuántas horas antes y quién lo hace?',
+  'Si descongelan de más, ¿qué hacen con lo que sobra?',
+  '¿Cada cuándo se limpia o se le quita el hielo, y cómo?',
+  '¿Qué se ha echado a perder o perdido ahí, y por qué?',
+  '¿Qué regla pondrías en la puerta si solo cupiera una?',
+  T('Producto por producto'),
+  ...['Bistec crudo','Bistec marinado','Cerdo crudo','Pastor marinado','Cochinita','Consomé','Fresa y arándano'].map(congela),
+  '¿Congelan algún otro producto? Escribe cuál, cuánto pesa la bolsa y cuánto tiempo la guardan.',
+  T('Medidas'), {p:'Puerta del congelador', c:['Ancho en centímetros','Alto en centímetros']}]},
+ {id:'refri', n:'Refrigerador', d:'Contéstalo frente al refrigerador', q:[
+  T('Refrigerador'),
+  '¿Cuántos refrigeradores usa la cocina y qué se guarda en cada uno?',
+  'De arriba hacia abajo, ¿qué va en cada nivel?',
+  '¿Dónde queda la carne cruda y qué hay debajo de ella?',
+  '¿Qué recipientes usan y todos tienen tapa?',
+  '¿Qué etiquetan hoy, con qué y qué le escriben?',
+  'Cuando llega producto nuevo, ¿qué hacen con el que ya estaba?',
+  '¿Cómo deciden que algo ya no sirve? ¿Quién lo tira y dónde se anota?',
+  '¿A qué temperatura está? ¿Tiene termómetro y quién lo revisa?',
+  'Cuando cocinan carne o consomé, ¿cómo lo enfrían antes de guardarlo y cuánto tarda?',
+  'Al cierre, ¿qué se guarda de la línea caliente y cómo?',
+  '¿Cuántas veces se recalienta lo mismo?',
+  '¿Cada cuándo se limpia por dentro y quién lo hace?',
+  '¿Qué es lo que más encuentras mal puesto?',
+  '¿Qué regla pondrías en la puerta si solo cupiera una?',
+  T('Cuánto dura cada cosa'),
+  ...['Bistec marinado','Pastor marinado','Cochinita marinada, sin cocer','Carne ya cocida','Consomé','Salsa roja','Salsa verde','Crema preparada','Cebolla curtida','Cilantro y cebolla picados','Queso rallado'].map(refri),
+  '¿Guardan algún otro producto preparado? Escribe cuál y cuántos días lo usan.',
+  T('Medidas'), {p:'Puerta del refrigerador', c:['Ancho en centímetros','Alto en centímetros']}]},
+ {id:'pared1', n:'Toda la cocina: las 9 principales', d:'Lo más importante para la pared', q:[
+  T('Errores y reglas'),
+  '¿Cuáles son los 3 errores que más se repiten?',
+  '¿Qué instrucción repites casi todos los días?',
+  'Si mañana faltas, ¿qué saldría mal primero?',
+  '¿Qué reglas nadie debe romper? Máximo 7.',
+  T('Flujo del día'),
+  '¿Qué se hace en cada momento: apertura, producción, servicio y cierre?',
+  T('Carnes'),
+  'Llega la carne: ¿quién la recibe, qué le revisa y qué hace después, paso a paso?',
+  '¿Cómo cocinan el bistec, el pastor y la cochinita? Equipo, tiempo y fuego.',
+  T('Limpieza'),
+  '¿Qué se limpia durante el servicio, al cierre y cada semana?',
+  T('Merma'),
+  '¿Qué es lo que más se tira y por qué?']},
+ {id:'pared2', n:'Toda la cocina: el resto', d:'Hazlo otro día, con calma', q:[
+  T('Errores y reglas'),
+  '¿Qué le cuesta más trabajo aprender a alguien nuevo?',
+  T('Flujo del día'),
+  '¿Qué debe estar listo antes de las 12:00?',
+  '¿Quién ocupa cada puesto y qué le toca, entre semana y en fin de semana?',
+  '¿Cómo deciden cuánto producir para el día siguiente?',
+  'Entra una comanda: ¿quién la lee, quién arma y quién revisa antes de entregar?',
+  T('Carnes'),
+  '¿Alguna vez han regresado carne? ¿Por qué?',
+  '¿Cómo se limpia, corta y porciona cada carne?',
+  '¿Cuántas horas se marina cada una como mínimo?',
+  '¿Cómo saben que ya está lista? ¿Usan termómetro?',
+  '¿Cuánto tiempo aguanta la carne en el baño maría?',
+  T('Limpieza e higiene'),
+  '¿Cada cuándo se cambia el aceite de la freidora y cómo saben que ya toca?',
+  '¿Con qué se lava y con qué se desinfecta? ¿Qué cantidad se usa?',
+  '¿Usan tablas y cuchillos distintos para lo crudo y lo cocido?',
+  '¿Cuándo se lavan las manos y cuándo usan guantes?',
+  '¿Cuál es la regla de uniforme, cabello, celular y comida del personal?',
+  T('Merma, faltantes y seguridad'),
+  '¿Cuándo se registra la merma en la app y quién lo hace?',
+  'Si se está acabando algo, ¿a quién le avisan y con cuánta anticipación?',
+  'Si un platillo regresa por la garantía, ¿qué hace la cocina?',
+  '¿Qué hacen si hay fuga de gas, fuego en la freidora, quemadura o cortada?',
+  '¿Dónde están el extintor, el botiquín y la llave del gas?',
+  T('Para cerrar'),
+  '¿Qué te gustaría ver en esa pared para no tener que explicarlo otra vez?']}
+];
+SETS.forEach(s => { let t = ''; s.items = []; s.q.forEach(q => { if (q.t) t = q.t; else s.items.push(typeof q === 'string' ? {q, tema:t} : {...q, tema:t}); }); });
+
+const KEY = 'chitos-preguntas-v1';
+let R = {}; try { R = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+let guardaOk = true;
+const guarda = () => { try { localStorage.setItem(KEY, JSON.stringify(R)); } catch (e) { guardaOk = false; } };
+const $ = s => document.querySelector(s), app = $('#app');
+const el = (tag, props = {}, ...hijos) => { const n = Object.assign(document.createElement(tag), props); n.append(...hijos); return n; };
+const k = (s, i) => s.id + '.' + i;
+// Respuesta en texto; vacío = sin contestar
+function texto(s, i) {
+  const it = s.items[i], v = R[k(s, i)];
+  if (!v) return '';
+  if (it.q) return (v.a || '').trim();
+  const l = []; if (v.sino) l.push(it.sino + ' ' + v.sino);
+  if (v.sino !== 'No') it.c.forEach((c, j) => { const x = ((v.c || [])[j] || '').trim(); if (x) l.push(c + ' ' + x); });
+  return l.join('\n');
+}
+const hechas = s => s.items.filter((_, i) => texto(s, i)).length;
+function pon(titulo, volver, nodos, botones) {
+  $('#titulo').textContent = titulo; $('#volver').hidden = !volver;
+  app.replaceChildren(...nodos); $('#nav').hidden = !botones;
+  if (botones) $('#nav div').replaceChildren(...botones);
+  scrollTo(0, 0);
+}
+function inicio() {
+  pon('Preguntas de cocina', false, [
+    el('h1', {textContent:'Cuéntanos cómo trabajan hoy'}),
+    el('p', {textContent:'Con tus respuestas se hacen los letreros de la cocina. No es examen: escribe cómo lo hacen de verdad.'}),
+    el('p', {textContent:'Se guarda solo en este teléfono. Puedes parar y seguir después en este mismo link.'}),
+    ...SETS.map(s => { const h = hechas(s), i = el('i'); i.style.width = h / s.items.length * 100 + '%';
+      return el('button', {className:'set', onclick:() => { const f = s.items.findIndex((_, i) => !texto(s, i)); f < 0 ? resumen(s) : pregunta(s, f); }},
+        el('b', {textContent:s.n}), el('span', {textContent:`${s.d} · ${h} de ${s.items.length}`}), el('div', {className:'bar'}, i)); })
+  ]);
+}
+function pregunta(s, i) {
+  const it = s.items[i], id = k(s, i), v = R[id] || (R[id] = {});
+  const n = [el('div', {className:'bar'}), el('div', {className:'tema', textContent:`${it.tema} · ${i + 1} de ${s.items.length}`}), el('h1', {textContent:it.q || it.p})];
+  n[0].append(el('i')); n[0].firstChild.style.width = (i + 1) / s.items.length * 100 + '%';
+  if (it.q) {
+    const ta = el('textarea', {value:v.a || '', ariaLabel:it.q, placeholder:'Escribe aquí', oninput:() => { v.a = ta.value; guarda(); }});
+    n.push(ta, el('div', {className:'chips'}, el('button', {className:'chip', textContent:'No sabemos', onclick:() => { v.a = 'No sabemos'; guarda(); sig(); }})),
+      el('p', {className:'tip', textContent:'Más rápido: toca el micrófono de tu teclado y díctalo.'}));
+  } else {
+    v.c = v.c || [];
+    const campos = el('div', {}, ...it.c.map((c, j) => { const inp = el('input', {id:'c' + j, value:v.c[j] || '', oninput:() => { v.c[j] = inp.value; guarda(); }});
+      return el('div', {}, el('label', {htmlFor:'c' + j, textContent:c}), inp); }));
+    if (it.sino) {
+      const ch = ['Sí', 'No'].map(o => el('button', {className:'chip', textContent:o, onclick:() => { v.sino = o; guarda(); pinta(); }}));
+      const pinta = () => { ch.forEach(b => { b.classList.toggle('on', b.textContent === v.sino); b.setAttribute('aria-pressed', b.textContent === v.sino); }); campos.hidden = v.sino !== 'Sí'; };
+      n.push(el('label', {textContent:it.sino}), el('div', {className:'chips'}, ...ch)); pinta();
+    }
+    n.push(campos);
+  }
+  if (!guardaOk) n.push(el('p', {className:'aviso', textContent:'Este navegador no guarda lo que escribes. Termina y envíalo sin cerrar la página.'}));
+  const sig = () => i + 1 < s.items.length ? pregunta(s, i + 1) : resumen(s);
+  pon(s.n, true, n, [
+    el('button', {className:'btn sec', textContent:'Atrás', onclick:() => i ? pregunta(s, i - 1) : inicio()}),
+    el('button', {className:'btn', textContent:i + 1 < s.items.length ? 'Siguiente' : 'Revisar', onclick:sig})]);
+}
+function mensaje(s) {
+  return `*LOS CHITOS · ${s.n}* (${hechas(s)} de ${s.items.length})\n\n` + s.items.map((it, i) => { const t = texto(s, i); return t && `*${i + 1}. ${it.q || it.p}*\n${t}`; }).filter(Boolean).join('\n\n');
+}
+async function copia(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) {
+    const a = el('textarea', {value:t}); document.body.append(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} a.remove(); return ok; }
+}
+function resumen(s) {
+  const h = hechas(s), falta = s.items.length - h;
+  const aviso = el('p', {className:'aviso', hidden:true, role:'status'}); const di = t => { aviso.textContent = t; aviso.hidden = false; aviso.scrollIntoView({block:'center'}); };
+  const envia = async () => {
+    const t = mensaje(s);
+    if (navigator.share) { try { await navigator.share({text:t}); di('Listo. Revisa en WhatsApp que se haya enviado.'); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    const url = 'https://wa.me/?text=' + encodeURIComponent(t);
+    if (url.length < 6000) { location.href = url; return; }
+    di(await copia(t) ? 'Respuestas copiadas. Abre WhatsApp, entra al chat de Armando y pégalas.' : 'No se pudo copiar. Toma captura de esta página y mándala.');
+  };
+  pon(s.n, true, [
+    el('h1', {textContent:falta ? `Te faltan ${falta}` : 'Terminaste este set'}),
+    el('p', {textContent:'Toca una respuesta para cambiarla. Al enviar, elige WhatsApp y luego a Armando. Manda también las fotos por ahí.'}),
+    aviso,
+    el('button', {className:'chip', textContent:'Copiar respuestas', disabled:!h, onclick:async () => di(await copia(mensaje(s)) ? 'Respuestas copiadas.' : 'No se pudo copiar.')}),
+    ...s.items.map((it, i) => { const t = texto(s, i); return el('button', {className:'res', onclick:() => pregunta(s, i)}, el('small', {textContent:`${i + 1}. ${it.q || it.p}`}), el('span', {className:t ? '' : 'falta', textContent:t || 'Sin contestar'})); })
+  ], [el('button', {className:'btn sec', textContent:'Atrás', onclick:() => pregunta(s, s.items.length - 1)}), el('button', {className:'btn ok', textContent:'Enviar por WhatsApp', disabled:!h, onclick:envia})]);
+}
+$('#volver').onclick = inicio;
+inicio();
+</script>
+</body>
+</html>

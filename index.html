@@ -257,7 +257,7 @@ details.mas > div{padding-bottom:12px}
     <p>Con esto, cada conteo se guarda solo en la hoja de Google del dueño. Si falla o no hay internet, la lista sigue funcionando y el WhatsApp se genera igual.</p>
   </section>
   <button type="button" class="btn" id="limpiar">Empezar conteo nuevo</button>
-  <p class="ver">Versión 18 · 28 dic 2026 · 114 productos</p>
+  <p class="ver">Versión 19 · 28 dic 2026 · 116 productos</p>
  </div>
 </main>
 
@@ -336,8 +336,8 @@ var CAT = [
  ["Toyo","Tapas vaso 2 oz","paquete",5,null],
  ["Toyo","Vasos 2 oz","paquete",5,null],
  ["Carnicería","Carne bistec de res","kg",10,null],
- ["Carnicería","Carne espaldilla de cerdo (pibil)","kg",10,null],
- ["Carnicería","Carne cerdo pastor","kg",null,null],
+ ["Carnicería","Espaldilla de cerdo para pastor","kg",null,null],
+ ["Carnicería","Espaldilla de cerdo para cochinita pibil","kg",10,null],
  ["Mercado","Manteca de cerdo","kg",2,null],
  ["Mercado","Ácido cítrico","kg",2,null],
  ["Mercado","Benzoato de sodio","kg",1,null],
@@ -345,7 +345,6 @@ var CAT = [
  ["Mercado","Chococrispis","kg",0.5,null],
  ["Mercado","Comino","kg",0.5,null],
  ["Mercado","Crayones","caja",null,null],
- ["Mercado","Galletas de chocolate","caja",1,null],
  ["Mercado","Peps botella 1/2 lt","botella",50,null],
  ["Hielera","Hielo","bolsa",5,null],
  ["Frutería","Aguacate","kg",null,null],
@@ -359,7 +358,7 @@ var CAT = [
  ["Frutería","Chile poblano","kg",3,null],
  ["Frutería","Chile serrano","kg",3,null],
  ["Frutería","Cilantro","manojo",2,null],
- ["Frutería","Lechuga","kg",null,null],
+ ["Frutería","Lechuga","pieza",null,null],
  ["Frutería","Limón","kg",5,null],
  ["Frutería","Naranja","kg",5,null],
  ["Frutería","Orégano","kg",1,null],
@@ -393,10 +392,13 @@ var CAT = [
  ["Diversos","Tinta impresora láser","cartucho",null,null],
  ["Sams","Aceite","bidón",2,null],
  ["Sams","Agua embotellada 500 ml","paquete",2,null],
+ ["Sams","Chantilly","",null,null],
  ["Sams","Chocolates Hershey","galón",1,null],
  ["Sams","Crema batida","lata",3,null],
  ["Sams","Fresa congelada","bolsa",5,null],
+ ["Sams","Galleta Oreo","caja",1,null],
  ["Sams","Jugo de arándano","botella",4,null],
+ ["Sams","Leche","",null,null],
  ["Sams","Papel de baño","rollo",3,null],
  ["Sams","Pimienta","paquete",2,null],
  ["Sams","Queso amarillo","bolsa",2,null],
@@ -445,7 +447,10 @@ var MOVIDOS = {
   "la-bodeguita__tenedores":"inix__tenedores",
   "la-bodeguita__oregano":"fruteria__oregano",
   "mercado__pasta-de-achiote":"fruteria__pasta-de-achiote",
-  "carniceria__carne-espaldilla-de-cerdo":"carniceria__carne-espaldilla-de-cerdo-pibil"
+  "carniceria__carne-espaldilla-de-cerdo":"carniceria__espaldilla-de-cerdo-para-cochinita-pibil",
+  "carniceria__carne-espaldilla-de-cerdo-pibil":"carniceria__espaldilla-de-cerdo-para-cochinita-pibil",
+  "carniceria__carne-cerdo-pastor":"carniceria__espaldilla-de-cerdo-para-pastor",
+  "mercado__galletas-de-chocolate":"sams__galleta-oreo"
 };
 (function(){
   var cambio=false;

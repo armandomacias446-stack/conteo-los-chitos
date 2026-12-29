@@ -257,7 +257,7 @@ details.mas > div{padding-bottom:12px}
     <p>Con esto, cada conteo se guarda solo en la hoja de Google del dueño. Si falla o no hay internet, la lista sigue funcionando y el WhatsApp se genera igual.</p>
   </section>
   <button type="button" class="btn" id="limpiar">Empezar conteo nuevo</button>
-  <p class="ver">Versión 16 · 28 dic 2026 · 114 productos</p>
+  <p class="ver">Versión 17 · 28 dic 2026 · 114 productos</p>
  </div>
 </main>
 
@@ -715,15 +715,18 @@ function fechaLarga(){
 }
 function textoTodo(conHay, marcar, conCosto){
   var gs = pedidos(), n = gs.reduce(function(a,g){return a+g.items.length},0), quien = quienEl.value.trim();
+  var d = conCosto ? desglose(cantidadesConteo()) : null, dinero = {};
+  if(d) d.grupos.forEach(function(b){ b.provs.forEach(function(p){
+    dinero[p.nom] = p.conCosto ? "*"+enteros(p.total)+"*"+(p.sin?" ⚠️ _incompleto_":"") : "_sin costo_";
+  }) });
   var parts = [["*LISTA DE COMPRAS*","Los Chitos", fechaLarga(), quien?"Contó: "+quien:""].filter(Boolean).join("\n")];
   [["pedido","*PEDIR AL PROVEEDOR*"],["directa","*COMPRA DIRECTA*"]].forEach(function(b){
     var x = gs.filter(function(g){return g.modo===b[0]}); if(!x.length) return;
     parts.push("━━━━━━━━━━━━\n"+b[1]);
-    x.forEach(function(g){ parts.push(textoProv(g, conHay, marcar, conCosto)) });
+    x.forEach(function(g){ parts.push(textoProv(g, conHay, marcar, conCosto)+(d?"\n💵 "+dinero[g.prov]:"")) });
   });
   var fin = ["━━━━━━━━━━━━","*Total: "+n+(n===1?" producto*":" productos*")];
   if(conCosto){
-    var d = desglose(cantidadesConteo());
     fin.push("","━━━━━━━━━━━━","*RESUMEN DE COSTOS*","_Aproximado_");
     d.grupos.forEach(function(b){
       fin.push("", "*"+b.nom+"*");
@@ -731,6 +734,7 @@ function textoTodo(conHay, marcar, conCosto){
       fin.push("*Subtotal: "+enteros(b.total)+"*");
     });
     fin.push("", "*TOTAL: "+enteros(d.total)+"*");
+    if(d.total) fin.push("Redondeado para llevar: "+enteros(Math.ceil(d.total/100)*100));
     if(d.sin) fin.push("⚠️ _No incluye "+d.sin+(d.sin===1?" producto":" productos")+" sin costo_");
   }
   parts.push(fin.join("\n"));

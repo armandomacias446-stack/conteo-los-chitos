@@ -77,7 +77,7 @@ h1{
 h1 span{color:var(--accent)}
 .modes{display:flex;gap:4px;margin-left:auto;background:var(--surface-2);border-radius:999px;padding:3px}
 .modes button{
-  font:600 .72rem/1 var(--font-body); letter-spacing:.06em; text-transform:uppercase;
+  white-space:nowrap;font:600 .72rem/1 var(--font-body); letter-spacing:.06em; text-transform:uppercase;
   border:0;background:transparent;color:var(--ink-soft);
   padding:7px 11px;border-radius:999px;cursor:pointer;
 }
@@ -165,7 +165,22 @@ main{padding-bottom:100px}
 .flds input.pedir:placeholder-shown{border-color:var(--line);color:var(--ink)}
 .flds input.u{width:62px;font:500 .8rem var(--font-body);text-align:center}
 
-body.cfg .cnt-f{display:none}
+body.cfg .cnt-f,body.cost .cnt-f{display:none}
+body:not(.cost) .cost-f{display:none}
+body.cost:not(.dueno) #lista,body.cost:not(.dueno) .tools,body.cost:not(.dueno) .actions{display:none}
+body.cost #limpiar{display:none}
+.flds input.costo{width:92px}
+.flds input.costo.mal{border-color:var(--accent);color:var(--accent)}
+.cfgbox textarea{font:500 .78rem/1.5 var(--font-mono);color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%;min-height:96px;resize:vertical}
+.cfgbox label + label,.cfgbox .btn{margin-top:11px}
+.costres{max-width:420px;margin:0 auto 14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:13px}
+.cfgbox .costres{margin:12px 0 0;border:0;padding:0}
+.costres h3{font-family:var(--font-display);font-weight:600;font-size:1.02rem;text-transform:uppercase;letter-spacing:.03em;margin:0 0 7px}
+.costres .l{display:flex;justify-content:space-between;gap:10px;font-size:.88rem;padding:3px 0}
+.costres .l b,.costres .l span:last-child{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.costres .tot{border-top:1px solid var(--line);margin-top:5px;padding-top:8px;font-weight:700}
+.costres p{font-size:.8rem;color:var(--warn);margin:8px 0 0}
+.costres p.priv{color:var(--ink-soft)}
 body:not(.cfg) .cfg-f{display:none}
 
 /* ---------- Barra de acción ---------- */
@@ -246,6 +261,7 @@ body:not(.cfg) .cfg-f{display:none}
     <div class="modes" role="group" aria-label="Modo">
       <button type="button" id="m-conteo" aria-pressed="true">Conteo</button>
       <button type="button" id="m-config" aria-pressed="false">Pares</button>
+      <button type="button" id="m-costos" aria-pressed="false">Costos</button>
     </div>
   </div>
   <div class="meta">
@@ -272,6 +288,21 @@ body:not(.cfg) .cfg-f{display:none}
     Donde esté definido el Max, el <b>Pedir</b> se calcula solo; si no, escríbelo a mano.
     Al terminar, pulsa <b>Generar pedido</b> y envía el texto por WhatsApp.
   </p>
+  <form class="cfgbox cost-f" id="acceso">
+    <h3>Costos: solo el dueño</h3>
+    <label>Correo<input type="email" id="c-correo" autocomplete="username" required></label>
+    <label>Contraseña<input type="password" id="c-clave" autocomplete="current-password" required></label>
+    <button type="submit" class="btn main" id="c-entrar">Entrar</button>
+    <p id="c-err" role="alert">Usa el mismo correo y contraseña de tu panel del dueño.</p>
+  </form>
+  <section class="cfgbox cost-f" id="pegado" hidden>
+    <h3>¿Cuánto cuesta un pedido?</h3>
+    <label>Pega aquí el pedido que te llegó por WhatsApp
+      <textarea id="c-pedido" spellcheck="false"></textarea>
+    </label>
+    <div class="costres" id="c-res" hidden></div>
+    <button type="button" class="btn" id="c-salir">Cerrar sesión</button>
+  </section>
   <div id="lista"></div>
   <section class="cfgbox cfg-f">
     <h3>Registro en hoja de cálculo</h3>
@@ -280,7 +311,7 @@ body:not(.cfg) .cfg-f{display:none}
     </label>
     <p>Con esto, cada conteo se guarda solo en la hoja de Google del dueño. Si falla o no hay internet, la lista sigue funcionando y el WhatsApp se genera igual.</p>
   </section>
-  <p class="ver">Los Chitos · versión 11 · 3 dic 2026 · 110 productos</p>
+  <p class="ver">Los Chitos · versión 12 · 28 dic 2026 · 110 productos</p>
 </main>
 
 <div class="actions">
@@ -293,6 +324,7 @@ body:not(.cfg) .cfg-f{display:none}
     <h2 id="sheet-title">Pedido</h2>
     <button type="button" class="btn" id="cerrar">Cerrar</button>
   </div>
+  <div class="costres" id="sheet-costo" hidden></div>
   <div class="opts" id="opts">
     <label><input type="checkbox" id="op-hay" checked> Incluir existencia (hay)</label>
     <label><input type="checkbox" id="op-bajo" checked> Marcar los que están bajo mínimo</label>
@@ -436,6 +468,8 @@ function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 
 var pares = load(K_PARES,{});   // id -> {u,min,max}
 var conteo = load(K_CONTEO,{}); // id -> {hay,pedir}
+var costos = {};                // id -> {costo,fecha}; solo en memoria, llega de Supabase
+var sesion = load("chitos.dueno.v1", null);
 
 /* v10: productos que cambiaron de proveedor. El id incluye el proveedor, así que
    se traslada lo guardado en cada teléfono al id nuevo para no perder pares ni conteo. */
@@ -503,6 +537,9 @@ provs.forEach(function(prov,pi){
         + '<label class="fld"><span>Unidad</span><input type="text" class="u" id="u-'+it.id+'" data-f="u" placeholder="kg"></label>'
         + '<label class="fld"><span>Min</span><input type="number" inputmode="decimal" step="any" min="0" id="min-'+it.id+'" data-f="min" placeholder="–"></label>'
         + '<label class="fld"><span>Max</span><input type="number" inputmode="decimal" step="any" min="0" id="max-'+it.id+'" data-f="max" placeholder="–"></label>'
+      + '</div>'
+      + '<div class="flds cost-f">'
+        + '<label class="fld"><span>Costo $</span><input type="number" inputmode="decimal" step="any" min="0" class="costo" id="costo-'+it.id+'" data-f="costo" placeholder="–"></label>'
       + '</div></div>';
   });
   html += '</div></section>';
@@ -516,6 +553,10 @@ function num(v){ if(v===""||v===null||v===undefined) return null; var n=parseFlo
 
 function sub(it){
   var bits = [];
+  if(document.body.classList.contains("cost")){
+    var k = costos[it.id];
+    return "por "+(it.u||"unidad")+"  ·  "+(k ? "al "+fechaCorta(k.fecha) : "<em>sin costo</em>");
+  }
   if(it.u) bits.push(it.u);
   if(it.min!=null||it.max!=null) bits.push("min "+(it.min!=null?it.min:"–")+" · max "+(it.max!=null?it.max:"–"));
   else bits.push("<em>sin par definido</em>");
@@ -531,6 +572,7 @@ function pinta(){
     var hay = num(c.hay), pe = num(c.pedir);
     row.querySelector('[data-f="hay"]').value = c.hay!=null?c.hay:"";
     row.querySelector('[data-f="pedir"]').value = c.pedir!=null?c.pedir:"";
+    row.querySelector('[data-f="costo"]').value = costos[it.id]?costos[it.id].costo:"";
     row.querySelector('[data-f="u"]').value = it.u||"";
     row.querySelector('[data-f="min"]').value = it.min!=null?it.min:"";
     row.querySelector('[data-f="max"]').value = it.max!=null?it.max:"";
@@ -558,6 +600,7 @@ lista.addEventListener("input", function(e){
   var inp = e.target.closest("input"); if(!inp) return;
   var row = e.target.closest(".row"); if(!row) return;
   var id = row.getAttribute("data-id"), f = inp.getAttribute("data-f"), it = byId[id];
+  if(f==="costo") return;   // se guarda al salir del campo, ver sección Costos
   if(f==="hay"||f==="pedir"){
     conteo[id] = conteo[id]||{};
     conteo[id][f] = inp.value===""?null:inp.value;
@@ -629,18 +672,29 @@ document.getElementById("buscar").addEventListener("input", function(){
   }
 });
 var mc=document.getElementById("m-conteo"), mp=document.getElementById("m-config");
-function modo(cfg){
+var mk=document.getElementById("m-costos");
+function modo(cual){
+  var cfg = cual==="pares", cost = cual==="costos";
   document.body.classList.toggle("cfg", cfg);
-  mc.setAttribute("aria-pressed", String(!cfg));
+  document.body.classList.toggle("cost", cost);
+  mc.setAttribute("aria-pressed", String(!cfg&&!cost));
   mp.setAttribute("aria-pressed", String(cfg));
+  mk.setAttribute("aria-pressed", String(cost));
+  pinta();
+  if(cost){
+    document.getElementById("hint").innerHTML = '<b>Costos:</b> anota lo que pagas por <b>una unidad de compra</b>, la que dice debajo de cada producto (por ejemplo, el bulto completo de azúcar, no el kilo). Se guarda solo al pasar al siguiente. Nadie más ve estos precios.';
+    document.getElementById("generar").textContent = "Generar pedido";
+    return;
+  }
   document.getElementById("hint").innerHTML = cfg
     ? '<b>Pares de inventario:</b> define la <b>unidad de compra</b>, el <b>Min</b> (existencia mínima antes de que peligre el servicio) y el <b>Max</b> (lo que debe haber al terminar el pedido). Con el Max definido, la cantidad a pedir se calcula sola en cada conteo. Se guardan en este teléfono.'
     : '<b>Cómo se usa:</b> recorre cada proveedor y anota en <b>Hay</b> lo que encuentres en bodega. Donde esté definido el Max, el <b>Pedir</b> se calcula solo; si no, escríbelo a mano. Al terminar, pulsa <b>Generar pedido</b> y envía el texto por WhatsApp.';
   document.getElementById("generar").textContent = cfg?"Exportar pares":"Generar pedido";
   document.getElementById("generar").disabled = cfg?false:document.getElementById("p-ped").textContent==="0";
 }
-mc.addEventListener("click",function(){modo(false)});
-mp.addEventListener("click",function(){modo(true)});
+mc.addEventListener("click",function(){modo("conteo")});
+mk.addEventListener("click",function(){modo("costos"); if(sesion) cargaCostos()});
+mp.addEventListener("click",function(){modo("pares")});
 
 /* ---------- Fecha, ciclo, quién ---------- */
 var hoy = new Date();
@@ -719,6 +773,7 @@ function render(){
   if(cfg){
     sheetTitle.textContent="Pares de inventario";
     opts.hidden = true;
+    document.getElementById("sheet-costo").hidden = true;
     var t = textoPares();
     sheetBody.innerHTML = '<div class="ticket" id="tk"></div>'
       + '<div class="copies"><div class="copyrow"><span class="n">Configuración completa</span>'
@@ -729,6 +784,7 @@ function render(){
   }
   sheetTitle.textContent="Pedido";
   opts.hidden = false;
+  pintaCosto(document.getElementById("sheet-costo"), cantidadesConteo());
   var conHay=document.getElementById("op-hay").checked, marcar=document.getElementById("op-bajo").checked;
   var gs = pedidos();
   if(!gs.length){ sheetBody.innerHTML='<p class="empty">Todavía no hay nada por pedir. Anota las cantidades en la columna <b>Pedir</b>.</p>'; return }
@@ -850,7 +906,130 @@ document.getElementById("limpiar").addEventListener("click", function(){
   conteo={}; save(K_CONTEO,conteo); pinta(); aviso("Conteo en blanco");
 });
 
+/* ============ Costos (solo el dueño) ============
+   Esta página y su código son públicos: aquí NUNCA se escriben precios. Viven en
+   Supabase (tabla compras_costos), que solo responde a la cuenta del dueño.
+   La llave de abajo es la publicable; por sí sola no da acceso a los costos. */
+var SB_URL="https://daesiarigdcrxvkmkrki.supabase.co", SB_KEY="sb_publishable_iqP6ZMfmAx47WwUDzgAjFw_bFvZMY6M";
+var K_SES="chitos.dueno.v1";   // sesión del dueño en este teléfono
+var renovando=null;
+
+function fechaCorta(f){ var p=String(f).split("-"); return parseInt(p[2],10)+" "+MES[parseInt(p[1],10)-1] }
+function pesos(n){ return "$"+n.toLocaleString("es-MX",{minimumFractionDigits:2,maximumFractionDigits:2}) }
+
+function ponSesion(j){
+  sesion = j ? {t:j.access_token, r:j.refresh_token, v:Date.now()+(j.expires_in-60)*1000} : null;
+  if(sesion) save(K_SES,sesion); else { try{localStorage.removeItem(K_SES)}catch(e){} costos={} }
+  document.body.classList.toggle("dueno", !!sesion);
+  document.getElementById("acceso").hidden = !!sesion;
+  document.getElementById("pegado").hidden = !sesion;
+}
+function pideToken(tipo, cuerpo){
+  return fetch(SB_URL+"/auth/v1/token?grant_type="+tipo, {method:"POST",
+    headers:{apikey:SB_KEY,"Content-Type":"application/json"}, body:JSON.stringify(cuerpo)
+  }).then(function(r){
+    if(r.ok) return r.json().then(ponSesion);
+    var e=new Error("acceso"); e.rechazo = r.status>=400 && r.status<500 && r.status!==429; throw e;
+  });
+}
+function vigente(){
+  if(!sesion) return Promise.reject(new Error("sin sesión"));
+  if(Date.now()<sesion.v) return Promise.resolve();
+  if(!renovando) renovando = pideToken("refresh_token",{refresh_token:sesion.r}).then(
+    function(){ renovando=null },
+    function(e){ renovando=null; if(e.rechazo){ ponSesion(null); pinta() } throw e });
+  return renovando;
+}
+function rest(ruta, opc){
+  return vigente().then(function(){
+    opc = opc||{};
+    opc.headers = {apikey:SB_KEY, Authorization:"Bearer "+sesion.t, "Content-Type":"application/json", Prefer:"return=minimal"};
+    return fetch(SB_URL+"/rest/v1/"+ruta, opc);
+  }).then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r });
+}
+function cargaCostos(){
+  return rest("compras_costos_vigentes?select=producto_id,costo,fecha").then(function(r){return r.json()}).then(function(f){
+    costos={};
+    f.forEach(function(x){ costos[x.producto_id]={costo:Number(x.costo), fecha:x.fecha} });
+    pinta(); pintaPegado();
+  }).catch(function(){ aviso("No se pudieron cargar los costos") });
+}
+
+lista.addEventListener("change", function(e){
+  var inp=e.target; if(inp.getAttribute("data-f")!=="costo") return;
+  var it=byId[inp.closest(".row").getAttribute("data-id")], v=num(inp.value), prev=costos[it.id];
+  if(v==null || v<=0){ inp.value = prev?prev.costo:""; inp.classList.remove("mal"); if(prev) aviso("El costo debe ser mayor a cero"); return }
+  if(prev && prev.costo===v){ inp.classList.remove("mal"); return }
+  var h=new Date(), hoyISO=h.getFullYear()+"-"+String(h.getMonth()+1).padStart(2,"0")+"-"+String(h.getDate()).padStart(2,"0");
+  rest("compras_costos",{method:"POST", body:JSON.stringify({producto_id:it.id, proveedor:it.prov, producto:it.nom, unidad:it.u||null, costo:v, fecha:hoyISO})})
+  .then(function(){
+    costos[it.id]={costo:v, fecha:hoyISO};
+    inp.classList.remove("mal");
+    inp.closest(".row").querySelector("[data-sub]").innerHTML=sub(it);
+    pintaPegado(); aviso("Guardado");
+  }).catch(function(){ inp.classList.add("mal"); aviso("No se guardó. Vuelve a escribirlo.") });
+});
+
+function cantidadesConteo(){
+  var q={}; items.forEach(function(it){ var n=num((conteo[it.id]||{}).pedir); if(n>0) q[it.id]=n }); return q;
+}
+/* Lee el mismo texto que genera esta página: *PROVEEDOR* y "• Producto — 3 kg (hay 1)" */
+function leePedido(txt){
+  var q={}, no=[], prov="";
+  txt.split(/\r?\n/).forEach(function(l){
+    l=l.trim();
+    var m=l.match(/^[•·*-]\s*(.+?)\s+[—–-]\s+(\d+(?:\.\d+)?)(?:\s|$)/);
+    if(m){
+      var id=slug(prov)+"__"+slug(m[1]); id=MOVIDOS[id]||id;
+      if(!byId[id]){ var c=items.filter(function(i){return slug(i.nom)===slug(m[1])}); id=c.length===1?c[0].id:null }
+      if(id) q[id]=(q[id]||0)+parseFloat(m[2]); else no.push(m[1]);
+    } else if((m=l.match(/^\*?([^*•]+?)\*?$/)) && provs.some(function(p){return slug(p)===slug(m[1])})) prov=m[1];
+  });
+  return {q:q, no:no};
+}
+function pintaCosto(el, q, no){
+  no=no||[];
+  var ids=Object.keys(q);
+  el.hidden = !sesion || (!ids.length && !no.length);
+  if(el.hidden) return;
+  el.textContent="";
+  function pon(tag,cls,txt){ var x=document.createElement(tag); if(cls) x.className=cls; x.textContent=txt||""; el.appendChild(x); return x }
+  function linea(a,b,cls){ var d=pon("div","l "+(cls||"")); [a,b].forEach(function(t){ var s=document.createElement("span"); s.textContent=t; d.appendChild(s) }) }
+  pon("h3","","Costo estimado");
+  var tot=0, faltan=[];
+  provs.forEach(function(p){
+    var mine=ids.filter(function(id){return byId[id].prov===p}); if(!mine.length) return;
+    var s=0, f=0;
+    mine.forEach(function(id){ if(costos[id]) s+=q[id]*costos[id].costo; else { f++; faltan.push(byId[id].nom) } });
+    tot+=s; linea(p+(f?" (faltan "+f+")":""), f===mine.length?"–":pesos(s));
+  });
+  linea(faltan.length||no.length?"Total parcial":"Total", pesos(tot), "tot");
+  if(faltan.length) pon("p","","Sin costo, no están sumados: "+faltan.join(", ")+".");
+  if(no.length) pon("p","","No reconocí: "+no.join(", ")+".");
+  pon("p","priv","Solo tú ves esto; no va en el texto de WhatsApp.");
+}
+function pintaPegado(){
+  var t=document.getElementById("c-pedido").value, r=leePedido(t), el=document.getElementById("c-res");
+  pintaCosto(el, r.q, r.no);
+  if(t.trim() && el.hidden && sesion){ el.hidden=false; el.textContent="No encontré productos en ese texto." }
+}
+document.getElementById("c-pedido").addEventListener("input", pintaPegado);
+document.getElementById("acceso").addEventListener("submit", function(e){
+  e.preventDefault();
+  var b=document.getElementById("c-entrar"), err=document.getElementById("c-err"), cl=document.getElementById("c-clave");
+  b.disabled=true;
+  pideToken("password",{email:document.getElementById("c-correo").value.trim(), password:cl.value})
+  .then(function(){ cl.value=""; return cargaCostos() })
+  .catch(function(x){ err.textContent = x.rechazo?"Correo o contraseña incorrectos.":"No hay conexión. Intenta de nuevo." })
+  .then(function(){ b.disabled=false });
+});
+document.getElementById("c-salir").addEventListener("click", function(){
+  if(sesion) fetch(SB_URL+"/auth/v1/logout?scope=local",{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+sesion.t}}).catch(function(){});
+  ponSesion(null); document.getElementById("c-pedido").value=""; pinta(); pintaPegado();
+});
+
 pinta();
+if(sesion){ document.body.classList.add("dueno"); document.getElementById("acceso").hidden=true; document.getElementById("pegado").hidden=false; cargaCostos() }
 </script>
 
 </body>

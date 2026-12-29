@@ -100,6 +100,10 @@ h1 span{color:var(--accent)}
   display:flex;justify-content:space-between;gap:8px;margin-top:5px;
   font:500 .72rem var(--font-mono); color:var(--ink-soft); font-variant-numeric:tabular-nums;
 }
+.pcosto{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:6px;padding-top:6px;border-top:1px solid var(--line);font:600 .82rem var(--font-body)}
+.pcosto b{font:700 1.05rem var(--font-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pcosto small{display:block;font:500 .72rem var(--font-body);color:var(--warn)}
+.costres .sub{color:var(--ink-soft);font-size:.82rem}
 .pstat b{color:var(--accent);font-weight:600}
 
 /* ---------- Herramientas ---------- */
@@ -275,6 +279,7 @@ body:not(.cfg) .cfg-f{display:none}
       <span id="p-rev">0 de 116 revisados</span>
       <span><b id="p-ped">0</b> por pedir</span>
     </div>
+    <div class="pcosto" id="p-costo" hidden></div>
   </div>
 </header>
 
@@ -311,7 +316,7 @@ body:not(.cfg) .cfg-f{display:none}
     </label>
     <p>Con esto, cada conteo se guarda solo en la hoja de Google del dueño. Si falla o no hay internet, la lista sigue funcionando y el WhatsApp se genera igual.</p>
   </section>
-  <p class="ver">Los Chitos · versión 13 · 28 dic 2026 · 114 productos</p>
+  <p class="ver">Los Chitos · versión 14 · 28 dic 2026 · 114 productos</p>
 </main>
 
 <div class="actions">
@@ -597,6 +602,7 @@ function pinta(){
   document.getElementById("p-ped").textContent = ped;
   document.getElementById("fill").style.width = (items.length?Math.round(rev/items.length*100):0)+"%";
   document.getElementById("generar").disabled = ped===0;
+  pintaBarra();
 }
 
 /* ---------- Entradas ---------- */
@@ -648,6 +654,7 @@ function actualizaTotales(){
   document.getElementById("p-ped").textContent = ped;
   document.getElementById("fill").style.width = (items.length?Math.round(rev/items.length*100):0)+"%";
   document.getElementById("generar").disabled = ped===0;
+  pintaBarra();
 }
 
 /* ---------- Plegar / buscar / modo ---------- */
@@ -970,7 +977,7 @@ lista.addEventListener("change", function(e){
     costos[it.id]={costo:v, fecha:hoyISO};
     inp.classList.remove("mal");
     inp.closest(".row").querySelector("[data-sub]").innerHTML=sub(it);
-    pintaPegado(); aviso("Guardado");
+    pintaPegado(); pintaBarra(); aviso("Guardado");
   }).catch(function(){ inp.classList.add("mal"); aviso("No se guardó. Vuelve a escribirlo.") });
 });
 
@@ -991,6 +998,22 @@ function leePedido(txt){
   });
   return {q:q, no:no};
 }
+/* Suma aproximada: total, lo de compra directa, lo de pedido a proveedor y cuántos no tienen costo. */
+function sumaCosto(q){
+  var r={total:0, directa:0, pedido:0, sin:0};
+  Object.keys(q).forEach(function(id){
+    if(!costos[id]){ r.sin++; return }
+    var c=q[id]*costos[id].costo;
+    r.total+=c; r[(MODO_PROV[byId[id].prov]||"directa")]+=c;
+  });
+  return r;
+}
+function pintaBarra(){
+  var el=document.getElementById("p-costo"), q=cantidadesConteo(), r=sumaCosto(q);
+  el.hidden = !sesion || !Object.keys(q).length || !Object.keys(costos).length;
+  if(el.hidden) return;
+  el.innerHTML = '<span>Costo aprox. del pedido'+(r.sin?'<small>Sin contar '+r.sin+(r.sin===1?' producto':' productos')+' sin costo</small>':'')+'</span><b>'+pesos(r.total)+'</b>';
+}
 function pintaCosto(el, q, no){
   no=no||[];
   var ids=Object.keys(q);
@@ -1007,7 +1030,10 @@ function pintaCosto(el, q, no){
     mine.forEach(function(id){ if(costos[id]) s+=q[id]*costos[id].costo; else { f++; faltan.push(byId[id].nom) } });
     tot+=s; linea(p+(f?" (faltan "+f+")":""), f===mine.length?"–":pesos(s));
   });
-  linea(faltan.length||no.length?"Total parcial":"Total", pesos(tot), "tot");
+  linea(faltan.length||no.length?"Total parcial aprox.":"Total aprox.", pesos(tot), "tot");
+  var g=sumaCosto(q);
+  linea("Compra directa (lo compras tú)", pesos(g.directa), "sub");
+  linea("Pedido a proveedor", pesos(g.pedido), "sub");
   if(faltan.length) pon("p","","Sin costo, no están sumados: "+faltan.join(", ")+".");
   if(no.length) pon("p","","No reconocí: "+no.join(", ")+".");
   pon("p","priv","Solo tú ves esto; no va en el texto de WhatsApp.");

@@ -257,7 +257,7 @@ details.mas > div{padding-bottom:12px}
     <p>Con esto, cada conteo se guarda solo en la hoja de Google del dueño. Si falla o no hay internet, la lista sigue funcionando y el WhatsApp se genera igual.</p>
   </section>
   <button type="button" class="btn" id="limpiar">Empezar conteo nuevo</button>
-  <p class="ver">Versión 17 · 28 dic 2026 · 114 productos</p>
+  <p class="ver">Versión 18 · 28 dic 2026 · 114 productos</p>
  </div>
 </main>
 
@@ -303,7 +303,7 @@ var ICO = {
   "La Bodeguita":["🥫","#FFE9C7"],"Bodega":["📦","#F3E3CF"],"Aurrera":["🛒","#E3F4E9"],"Coca Cola":["🥤","#FDE0DC"],
   "La Villita":["🧀","#FFF0B8"],"Toyo":["🥢","#FDE0DC"],"Carnicería":["🥩","#FDE0DC"],"Mercado":["🧺","#FFE9C7"],
   "Hielera":["🧊","#DDF0FA"],"Frutería":["🥑","#E3F4E9"],"Mercado Libre":["🚚","#FFF0B8"],"Limpieza":["🧽","#DDF0FA"],
-  "Diversos":["🖨️","#EAE6F5"],"Sams":["🏬","#DDEAFA"],"Prov. Helado":["🍦","#FCE4F0"],"Panadería":["🥖","#FFE9C7"],
+  "Diversos":["🖨️","#EAE6F5"],"Sams":["🛒","#DDEAFA"],"Prov. Helado":["🍦","#FCE4F0"],"Panadería":["🥖","#FFE9C7"],
   "Tortillería":["🌮","#FFF0B8"],"INIX":["🍴","#EAE6F5"],"Borse":["🛍️","#FCE4F0"],"Plasticun":["📜","#F3E3CF"]
 };
 var CAT = [
@@ -701,7 +701,7 @@ function lineaItem(it, conHay, marcar, conCosto){
   var s = "• *"+cantidad(num(c.pedir), it.u)+"* · "+it.nom;
   if(conHay && hay!=null) s += " (hay "+hay+")";
   if(marcar && hay!=null && it.min!=null && hay<=it.min) s += " ⚠️ bajo mínimo";
-  if(conCosto && !costos[it.id]) s += " ⚠️ _sin costo_";
+  if(conCosto && !costos[it.id]) s += " · _sin costo_";
   return s;
 }
 function textoProv(g, conHay, marcar, conCosto){
@@ -711,33 +711,28 @@ var DIAS=["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"],
     MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
 function fechaLarga(){
   var p=fechaEl.value.split("-").map(Number); if(p.length!==3) return "";
-  return DIAS[new Date(p[0],p[1]-1,p[2]).getDay()]+" "+p[2]+" de "+MESES[p[1]-1]+" de "+p[0];
+  return DIAS[new Date(p[0],p[1]-1,p[2]).getDay()]+" "+p[2]+" de "+MESES[p[1]-1];
 }
 function textoTodo(conHay, marcar, conCosto){
   var gs = pedidos(), n = gs.reduce(function(a,g){return a+g.items.length},0), quien = quienEl.value.trim();
   var d = conCosto ? desglose(cantidadesConteo()) : null, dinero = {};
-  if(d) d.grupos.forEach(function(b){ b.provs.forEach(function(p){
-    dinero[p.nom] = p.conCosto ? "*"+enteros(p.total)+"*"+(p.sin?" ⚠️ _incompleto_":"") : "_sin costo_";
-  }) });
-  var parts = [["*LISTA DE COMPRAS*","Los Chitos", fechaLarga(), quien?"Contó: "+quien:""].filter(Boolean).join("\n")];
-  [["pedido","*PEDIR AL PROVEEDOR*"],["directa","*COMPRA DIRECTA*"]].forEach(function(b){
-    var x = gs.filter(function(g){return g.modo===b[0]}); if(!x.length) return;
-    parts.push("━━━━━━━━━━━━\n"+b[1]);
-    x.forEach(function(g){ parts.push(textoProv(g, conHay, marcar, conCosto)+(d?"\n💵 "+dinero[g.prov]:"")) });
-  });
-  var fin = ["━━━━━━━━━━━━","*Total: "+n+(n===1?" producto*":" productos*")];
-  if(conCosto){
-    fin.push("","━━━━━━━━━━━━","*RESUMEN DE COSTOS*","_Aproximado_");
-    d.grupos.forEach(function(b){
-      fin.push("", "*"+b.nom+"*");
-      b.provs.forEach(function(p){ fin.push(p.nom+": "+(p.conCosto?enteros(p.total):"sin costo")+(p.conCosto&&p.sin?" ⚠️":"")) });
-      fin.push("*Subtotal: "+enteros(b.total)+"*");
+  if(d) d.grupos.forEach(function(b){ b.provs.forEach(function(p){ if(p.conCosto) dinero[p.nom] = "\n*"+enteros(p.total)+"*" }) });
+  var parts = ["*LISTA DE COMPRAS · LOS CHITOS*\n"+fechaLarga()+(quien?" · Contó "+quien:"")];
+  [["pedido","PEDIR AL PROVEEDOR"],["directa","COMPRA DIRECTA"]].forEach(function(b){
+    gs.filter(function(g){return g.modo===b[0]}).forEach(function(g,i){
+      parts.push((i?"":"━━ *"+b[1]+"* ━━\n")+textoProv(g, conHay, marcar, conCosto)+(dinero[g.prov]||""));
     });
-    fin.push("", "*TOTAL: "+enteros(d.total)+"*");
-    if(d.total) fin.push("Redondeado para llevar: "+enteros(Math.ceil(d.total/100)*100));
-    if(d.sin) fin.push("⚠️ _No incluye "+d.sin+(d.sin===1?" producto":" productos")+" sin costo_");
+  });
+  if(!d || !d.total) parts.push("━━ *TOTAL: "+n+(n===1?" producto":" productos")+"* ━━");
+  else {
+    var fin = ["━━ *RESUMEN DE COSTOS* ━━"];
+    d.grupos.forEach(function(b){
+      b.provs.forEach(function(p){ fin.push(p.nom+": "+(p.conCosto?enteros(p.total):"_sin costo_")) });
+      fin.push("*"+b.nom+": "+enteros(b.total)+"*");
+    });
+    fin.push("", "*TOTAL: "+enteros(d.total)+"*", "Para llevar: "+enteros(Math.ceil(d.total/100)*100));
+    parts.push(fin.join("\n"));
   }
-  parts.push(fin.join("\n"));
   return parts.join("\n\n");
 }
 function textoPares(){
@@ -960,7 +955,7 @@ function leePedido(txt){
   txt.split(/\r?\n/).forEach(function(l){
     l=l.trim();
     var m=l.match(/^[•·*-]\s*(.+?)\s+[—–-]\s+(\d+(?:\.\d+)?)(?:\s|$)/), k;   // formato anterior: Producto — 3 kg
-    if(!m && (k=l.match(/^[•*-]\s*\*?(\d+(?:\.\d+)?)[^·]*·\s+(.+?)(?:\s+\(hay [^)]*\))?(?:\s*⚠.*)?$/))) m=[0,k[2],k[1]];   // *3 kg* · Producto
+    if(!m && (k=l.match(/^[•*-]\s*\*?(\d+(?:\.\d+)?)[^·]*·\s+(.+?)(?:\s+\(hay [^)]*\))?(?:\s*⚠[^·]*)?(?:\s*·\s*_?sin costo_?)?$/))) m=[0,k[2],k[1]];   // *3 kg* · Producto
     if(m){
       var id=slug(prov)+"__"+slug(m[1]); id=MOVIDOS[id]||id;
       if(!byId[id]){ var c=items.filter(function(i){return slug(i.nom)===slug(m[1])}); id=c.length===1?c[0].id:null }
